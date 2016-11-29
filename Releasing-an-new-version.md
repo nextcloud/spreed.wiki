@@ -24,7 +24,9 @@
   rm {packaging}/spreed/.gitignore 
   rm {packaging}/spreed/.scrutinizer.yml 
   rm {packaging}/spreed/.travis.yml
+  rm {packaging}/spreed/bower.json
   rm {packaging}/spreed/karma.conf.js
+  rm {packaging}/spreed/package.json
   rm {packaging}/spreed/run-eslint.sh
   rm {packaging}/spreed/run-stylelint.sh
   rm {packaging}/spreed/.bowerrc
