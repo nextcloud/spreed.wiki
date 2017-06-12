@@ -1,0 +1,307 @@
+# IMPORTANT: This is an early draft to be used for discussion! It is not implemented yet and subject to change.
+
+# Spreed Signaling API
+
+This document gives a rough overview on the API version 1.0 of the Spreed
+signaling server. Clients can use the signaling server to send realtime
+messages between different users / sessions.
+
+The API describes the various messages that can be sent by a client or the
+server to join rooms or distribute events between clients.
+
+TODO(fancycode): Describe overall protocol. Websocket / COMET, JSON, etc.
+
+## Request
+
+    {
+      "id": "unique-request-id",
+      "type": "the-request-type",
+      "the-request-type": {
+        ...object defining the request...
+      }
+    }
+
+Example:
+
+    {
+      "id": "123-abc",
+      "type": "samplemessage",
+      "samplemessage": {
+        "foo": "bar",
+        "baz": 1234
+      }
+    }
+
+
+## Response
+
+    {
+      "id": "unique-request-id-from-request-if-present",
+      "type": "the-response-type",
+      "the-response-type": {
+        ...object defining the response...
+      }
+    }
+
+Example:
+
+    {
+      "id": "123-abc",
+      "type": "sampleresponse",
+      "sampleresponse": {
+        "hello": "world!"
+      }
+    }
+
+
+## Errors
+
+The server can send error messages as a response to any request the client has
+sent.
+
+Message format:
+
+    {
+      "id": "unique-request-id-from-request-if-present",
+      "type": "error",
+      "error": {
+        "code": "the-internal-message-id",
+        "message": "human-readable-error-message",
+        "details": {
+          ...optional additional details...
+        }
+      }
+    }
+
+
+## Establish connection
+
+This must be the first request by a newly connected client and is used to
+authenticate the connection. No other messages can be sent without a successful
+`hello` handshake.
+
+Message format (Client -> Server):
+
+    {
+      "id": "unique-request-id",
+      "type": "hello",
+      "hello": {
+        "version": "the-protocol-version-must-be-1.0",
+        "auth": {
+          "url": "the-url-to-the-auth-backend",
+          "params": {
+            ...object containing auth params...
+          }
+        }
+      }
+    }
+
+- Server validates connection against auth backend (whitelist of hostnames)
+  with given params (POST with `params` as JSON payload).
+- Auth backend returns id and additional information (name, etc.) of user that
+  is connecting (as JSON response).
+- An empty id is used for anonymous users.
+
+TODO(fancycode): Specify this more.
+
+
+Message format (Server -> Client):
+
+    {
+      "id": "unique-request-id-from-request",
+      "type": "hello",
+      "hello": {
+        "sessionid": "the-unique-session-id",
+        "userid": "the-user-id-for-known-users",
+        "version": "the-protocol-version-must-be-1.0",
+        "server": {
+          ...additional information about the server...
+        }
+      }
+    }
+
+### Error codes
+
+TODO(fancycode): Define error responses.
+
+- `unsupported-version`: The requested version is not supported.
+- `auth-failed`: The session could not be authenticated.
+- `too-many-sessions`: Too many sessions exist for this user id.
+
+
+## Join room
+
+Message format (Client -> Server):
+
+    {
+      "id": "unique-request-id",
+      "type": "room",
+      "room": {
+        "name": "the-room-name"
+      }
+    }
+
+- The client can ask about joining a room using this request.
+- The `name` can be empty to leave the room.
+- A session can only be connected to one room, i.e. joining a room will leave
+  the room currently in.
+
+Message format (Server -> Client):
+
+    {
+      "id": "unique-request-id-from-request",
+      "type": "room",
+      "room": {
+        "name": "the-room-name"
+      }
+    }
+
+- Sent to confirm a request from the client.
+- The `name` will be empty if the client is no longer in a room.
+- Can be sent without a request if the server moves a client to a room / out of
+  the current room.
+
+### Error codes
+
+TODO(fancycode): Define error responses.
+
+- `unknown-room`: The requested room does not exist.
+
+
+## Room events
+
+When users join or leave a room, the server generates events that are sent to
+all sessions in that room. Such events are also sent to users joining a room
+as initial list of users in the room. Multiple user joins/leaves can be batched
+into one event to reduce the message overhead.
+
+Message format (Server -> Client, user(s) joined):
+
+    {
+      "type": "event"
+      "event": {
+        "target": "room",
+        "type": "join",
+        "join": [
+          ...list of sessions that joined the room...
+        ]
+      }
+    }
+
+Room event session object:
+
+    {
+      "sessionid": "the-unique-session-id",
+      "userid": "the-user-id-for-known-users",
+      "user": {
+        ...additional data of the user as received from the auth backend...
+      }
+    }
+
+Message format (Server -> Client, user(s) left):
+
+    {
+      "type": "event"
+      "event": {
+        "target": "room",
+        "type": "leave",
+        "leave": [
+          ...list of session ids that left the room...
+        ]
+      }
+    }
+
+TODO(fancycode): How do we handle changes to user data, especially for multiple
+sessions across different servers? Should be stored in Nextcloud and updates
+triggered from there -> internal connections from Nextcloud to signaling server.
+
+
+## Sending messages between clients
+
+Messages are sent realtime and not stored by the server, i.e. they are only
+delivered if the recipient is currently connected. This also applies to rooms,
+where only sessions currently in the room will receive the messages, but not
+if they join at a later time.
+
+Message format (Client -> Server, to other sessions):
+
+    {
+      "id": "unique-request-id",
+      "type": "message",
+      "message": {
+        "recipient": {
+          "type": "session",
+          "sessionid": "the-session-id-to-send-to"
+        },
+        "data": {
+          ...object containing the data to send...
+        }
+      }
+    }
+
+Message format (Client -> Server, to all sessions of a user):
+
+    {
+      "id": "unique-request-id",
+      "type": "message",
+      "message": {
+        "recipient": {
+          "type": "user",
+          "userid": "the-user-id-to-send-to"
+        },
+        "data": {
+          ...object containing the data to send...
+        }
+      }
+    }
+
+Message format (Client -> Server, to all sessions in the same room):
+
+    {
+      "id": "unique-request-id",
+      "type": "message",
+      "message": {
+        "recipient": {
+          "type": "room"
+        },
+        "data": {
+          ...object containing the data to send...
+        }
+      }
+    }
+
+Message format (Server -> Client, confirm message sent)
+
+    {
+      "id": "unique-request-id-from-request",
+      "type": "sent"
+    }
+
+A message is considered "sent"...
+
+- if it was passed to the connection of the receiving session.
+- if it was passed to at least one connection of a session of a user.
+- always for messages to rooms.
+
+
+Message format (Server -> Client, receive message)
+
+    {
+      "type": "message",
+      "message": {
+        "sender": {
+          "type": "the-type-when-sending",
+          "sessionid": "the-session-id-of-the-sender",
+          "userid": "the-user-id-of-the-sender"
+        },
+        "data": {
+          ...object containing the data of the message...
+        }
+      }
+    }
+
+- The `userid` is omitted if a message was sent by an anonymous user.
+
+### Error codes
+
+TODO(fancycode): Define error responses.
