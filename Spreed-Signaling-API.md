@@ -1,5 +1,7 @@
 # IMPORTANT: This is an early draft to be used for discussion! It is not implemented yet and subject to change.
 
+See [#339](https://github.com/nextcloud/spreed/issues/339) for discussion.
+
 # Spreed Signaling API
 
 This document gives a rough overview on the API version 1.0 of the Spreed
