@@ -448,10 +448,22 @@ The signaling server provides an internal API that can be called from Nextcloud
 to trigger events from the server side.
 
 
-## Delete rooms
+## Update rooms
 
 As described above, rooms are managed by Nextcloud, so it needs a way to notify
-the signaling server when rooms are deleted.
+the signaling server when rooms are modified.
+
+    POST /api/v1/room/<roomid>
+
+The body of the request is a JSON document containing the user data as described
+in section "Join room" above. This will trigger room events for all sessions
+currently connected to this room.
+
+
+## Delete rooms
+
+When a room is removed in Nextcloud, it must also be removed in the signaling
+server and all sessions must leave the room.
 
     DELETE /api/v1/room/<roomid>
 
