@@ -223,12 +223,12 @@ Message format (Client -> Server):
       "id": "unique-request-id",
       "type": "room",
       "room": {
-        "name": "the-room-name"
+        "roomid": "the-room-id"
       }
     }
 
 - The client can ask about joining a room using this request.
-- The `name` can be empty to leave the room.
+- The `roomid` can be empty to leave the room.
 - A session can only be connected to one room, i.e. joining a room will leave
   the room currently in.
 
@@ -238,7 +238,7 @@ Message format (Server -> Client):
       "id": "unique-request-id-from-request",
       "type": "room",
       "room": {
-        "name": "the-room-name",
+        "roomid": "the-room-id",
         "properties": {
           ...additional room properties...
         }
@@ -246,7 +246,7 @@ Message format (Server -> Client):
     }
 
 - Sent to confirm a request from the client.
-- The `name` will be empty if the client is no longer in a room.
+- The `roomid` will be empty if the client is no longer in a room.
 - Can be sent without a request if the server moves a client to a room / out of
   the current room.
 
@@ -262,7 +262,7 @@ Message format (Server -> Room backend):
       "type": "room",
       "room": {
         "version": "the-protocol-version-must-be-1.0",
-        "name": "the-room-name",
+        "roomid": "the-room-id",
         "userid": "the-user-id-for-known-users"
       }
     }
@@ -276,7 +276,7 @@ Message format (Room backend -> Server):
       "type": "room",
       "room": {
         "version": "the-protocol-version-must-be-1.0",
-        "name": "the-room-name",
+        "roomid": "the-room-id",
         "properties": {
           ...additional room properties...
         }
