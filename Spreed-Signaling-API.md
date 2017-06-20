@@ -337,9 +337,18 @@ Message format (Server -> Client, user(s) left):
       }
     }
 
-TODO(fancycode): How do we handle changes to user data, especially for multiple
-sessions across different servers? Should be stored in Nextcloud and updates
-triggered from there -> internal connections from Nextcloud to signaling server.
+Message format (Server -> Client, user(s) changed):
+
+    {
+      "type": "event"
+      "event": {
+        "target": "room",
+        "type": "change",
+        "change": [
+          ...list of sessions that have changed...
+        ]
+      }
+    }
 
 
 ## Sending messages between clients
@@ -431,3 +440,39 @@ Message format (Server -> Client, receive message)
 ### Error codes
 
 TODO(fancycode): Define error responses.
+
+
+# Internal signaling server API
+
+The signaling server provides an internal API that can be called from Nextcloud
+to trigger events from the server side.
+
+
+## Delete rooms
+
+As described above, rooms are managed by Nextcloud, so it needs a way to notify
+the signaling server when rooms are deleted.
+
+    DELETE /api/v1/room/<roomid>
+
+This will cause all sessions currently in the room to leave it.
+
+
+## Update users
+
+When a user is modified in Nextcloud, all rooms where this user is connected to
+must receive an update event with the modified user data (e.g. name, avatar).
+
+    POST /api/v1/user/<userid>
+
+The body of the request is a JSON document containing the user data as described
+in section "Room events" above. This will trigger room `change` events in all
+rooms where this user has a session connected.
+
+
+## Delete users
+
+When a user is removed in Nextcloud, is must also be removed from all rooms he
+is connected to.
+
+    DELETE /api/v1/user/<userid>
