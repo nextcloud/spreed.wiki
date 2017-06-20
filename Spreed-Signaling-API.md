@@ -238,7 +238,10 @@ Message format (Server -> Client):
       "id": "unique-request-id-from-request",
       "type": "room",
       "room": {
-        "name": "the-room-name"
+        "name": "the-room-name",
+        "properties": {
+          ...additional room properties...
+        }
       }
     }
 
@@ -246,6 +249,43 @@ Message format (Server -> Client):
 - The `name` will be empty if the client is no longer in a room.
 - Can be sent without a request if the server moves a client to a room / out of
   the current room.
+
+
+### Backend validation
+
+Rooms are managed by the Nextcloud backend, so the signaling server has to
+verify that a room exists and a user is allowed to join it.
+
+Message format (Server -> Room backend):
+
+    {
+      "type": "room",
+      "room": {
+        "version": "the-protocol-version-must-be-1.0",
+        "name": "the-room-name",
+        "userid": "the-user-id-for-known-users"
+      }
+    }
+
+The `userid` is empty or omitted for anonymous sessions that don't belong to a
+user in Nextcloud.
+
+Message format (Room backend -> Server):
+
+    {
+      "type": "room",
+      "room": {
+        "version": "the-protocol-version-must-be-1.0",
+        "name": "the-room-name",
+        "properties": {
+          ...additional room properties...
+        }
+      }
+    }
+
+If the room does not exist or can not be joined by the given (or anonymous)
+user, the backend returns an error and the room request will be rejected.
+
 
 ### Error codes
 
