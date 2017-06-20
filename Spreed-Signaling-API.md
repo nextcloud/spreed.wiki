@@ -171,7 +171,7 @@ TODO(fancycode): Define error responses.
 - `too-many-sessions`: Too many sessions exist for this user id.
 
 
-## Returning connections
+## Resuming sessions
 
 If a connection was interrupted for a client, the server may decide to keep the
 session alive for a short time, so the client can reconnect and resume the
