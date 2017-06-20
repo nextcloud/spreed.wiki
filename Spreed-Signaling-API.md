@@ -11,7 +11,15 @@ messages between different users / sessions.
 The API describes the various messages that can be sent by a client or the
 server to join rooms or distribute events between clients.
 
-TODO(fancycode): Describe overall protocol. Websocket / COMET, JSON, etc.
+Depending on the server implementation, clients can use WebSockets (preferred)
+or COMET (i.e. long-polling) requests to communicate with the signaling server.
+
+For WebSockets, only the API described in this document is necessary. For COMET,
+an extension to this API is required to identify a (virtual) connection between
+multiple requests. The payload for COMET is the messages as described below.
+
+TODO(nextcloud): Describe COMET when working on the Nextcloud signaling server.
+
 
 ## Request
 
@@ -98,15 +106,6 @@ Message format (Client -> Server):
       }
     }
 
-- Server validates connection against auth backend (whitelist of hostnames)
-  with given params (POST with `params` as JSON payload).
-- Auth backend returns id and additional information (name, etc.) of user that
-  is connecting (as JSON response).
-- An empty id is used for anonymous users.
-
-TODO(fancycode): Specify this more.
-
-
 Message format (Server -> Client):
 
     {
@@ -122,6 +121,47 @@ Message format (Server -> Client):
       }
     }
 
+
+### Backend validation
+
+The server validates the connection request against the passed auth backend
+(needs to make sure the passed url / hostname is in a whitelist). It performs
+a POST request and passes the provided `params` as JSON payload in the body
+of the request.
+
+Message format (Server -> Auth backend):
+
+    {
+      "type": "auth",
+      "auth": {
+        "version": "the-protocol-version-must-be-1.0",
+        "params": {
+          ...object containing auth params from hello request...
+        }
+      }
+    }
+
+If the auth params are valid, the backend returns information about the user
+that is connecting (as JSON response).
+
+Message format (Auth backend -> Server):
+
+    {
+      "type": "auth",
+      "auth": {
+        "version": "the-protocol-version-must-be-1.0",
+        "userid": "the-user-id-for-known-users",
+        "user": {
+          ...additional data of the user...
+        }
+      }
+    }
+
+Anonymous connections that are not mapped to a user in Nextcloud will have an
+empty or omitted `userid` field in the response. If the connection can not be
+authorized, the backend returns an error and the hello request will be rejected.
+
+
 ### Error codes
 
 TODO(fancycode): Define error responses.
@@ -129,6 +169,50 @@ TODO(fancycode): Define error responses.
 - `unsupported-version`: The requested version is not supported.
 - `auth-failed`: The session could not be authenticated.
 - `too-many-sessions`: Too many sessions exist for this user id.
+
+
+## Returning connections
+
+If a connection was interrupted for a client, the server may decide to keep the
+session alive for a short time, so the client can reconnect and resume the
+session.
+
+In this case, no complete `hello` handshake is required and a client can use
+a shorter `hello` request. On success, the session will resume as if no
+interruption happened, i.e. the client will stay in his room and will get all
+messages from the time the interruption happened.
+
+Message format (Client -> Server):
+
+    {
+      "id": "unique-request-id",
+      "type": "hello",
+      "hello": {
+        "version": "the-protocol-version-must-be-1.0",
+        "sessionid": "the-session-id-from-the-original-hello-response"
+      }
+    }
+
+Message format (Server -> Client):
+
+    {
+      "id": "unique-request-id-from-request",
+      "type": "hello",
+      "hello": {
+        "sessionid": "the-unique-session-id",
+        "version": "the-protocol-version-must-be-1.0"
+      }
+    }
+
+If the session is no longer valid (e.g. because the resume was too late), the
+server will return an error and a normal `hello` handshake has to be performed.
+
+
+### Error codes
+
+TODO(fancycode): Define error responses.
+
+- `unknown-session`: The session id is no longer valid.
 
 
 ## Join room
