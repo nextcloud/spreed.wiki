@@ -455,7 +455,7 @@ the signaling server when rooms are modified.
 
     POST /api/v1/room/<roomid>
 
-The body of the request is a JSON document containing the user data as described
+The body of the request is a JSON document containing the room data as described
 in section "Join room" above. This will trigger room events for all sessions
 currently connected to this room.
 
