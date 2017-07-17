@@ -215,6 +215,34 @@ TODO(fancycode): Define error responses.
 - `unknown-session`: The session id is no longer valid.
 
 
+## Releasing sessions
+
+By default, the signaling server tries to maintain the session so clients can
+resume it in case of intermittent connection problems.
+
+To support cases where a client wants to close the connection and release all
+session data, he can send a `bye` message so the server knows he doesn't need
+to keep data for resuming.
+
+Message format (Client -> Server):
+
+    {
+      "id": "unique-request-id",
+      "type": "bye",
+      "bye": {}
+    }
+
+Message format (Server -> Client):
+
+    {
+      "id": "unique-request-id",
+      "type": "bye",
+      "bye": {}
+    }
+
+After the `bye` has been confirmed, the session can no longer be used.
+
+
 ## Join room
 
 Message format (Client -> Server):
