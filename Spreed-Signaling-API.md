@@ -84,6 +84,34 @@ Message format:
     }
 
 
+## Backend requests
+
+For some messages, the signaling server has to perform a request to the
+Nextcloud backend (e.g. to validate the user authentication). The backend
+must be able to verify the request to make sure it is coming from a valid
+signaling server.
+
+Also the Nextcloud backend can send requests to the signaling server to notify
+about events related to a room or user (e.g. a user is no longer invited to
+a room). Here the signaling server must be able to verify the request to check
+if it is coming from a valid Nextcloud instance.
+
+Therefore all backend requests, either from the signaling server or vice versa
+must contain two additional HTTP headers:
+
+- `Spreed-Signaling-Random`: Random string of at least 32 bytes.
+- `Spreed-Signaling-Checksum`: SHA256-HMAC of the random string and the request
+  body, calculated with a shared secret. The shared secret is configured on
+  both sides, so the checksum can be verified.
+
+### Example
+
+- Request body: `{"type":"auth","auth":{"version":"1.0","params":{"hello":"world"}}}`
+- Random: `afb6b872ab03e3376b31bf0af601067222ff7990335ca02d327071b73c0119c6`
+- Shared secret: `MySecretValue`
+- Calculated checksum: `3c4a69ff328299803ac2879614b707c807b4758cf19450755c60656cac46e3bc`
+
+
 ## Establish connection
 
 This must be the first request by a newly connected client and is used to
@@ -235,7 +263,7 @@ Message format (Client -> Server):
 Message format (Server -> Client):
 
     {
-      "id": "unique-request-id",
+      "id": "unique-request-id-from-request",
       "type": "bye",
       "bye": {}
     }
