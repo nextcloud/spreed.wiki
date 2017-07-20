@@ -407,6 +407,58 @@ Message format (Server -> Client, user(s) changed):
     }
 
 
+## Room list events
+
+When users are invited to rooms or are disinvited from them, they get notified
+so they can update the list of available rooms.
+
+Message format (Server -> Client, invited to room):
+
+    {
+      "type": "event"
+      "event": {
+        "target": "roomlist",
+        "type": "invite",
+        "invite": [
+          "roomid": "the-room-id",
+          "properties": [
+            ...additional room properties...
+          ]
+        ]
+      }
+    }
+
+Message format (Server -> Client, disinvited from room):
+
+    {
+      "type": "event"
+      "event": {
+        "target": "roomlist",
+        "type": "disinvite",
+        "disinvite": [
+          "roomid": "the-room-id"
+        ]
+      }
+    }
+
+
+Message format (Server -> Client, room updated):
+
+    {
+      "type": "event"
+      "event": {
+        "target": "roomlist",
+        "type": "update",
+        "update": [
+          "roomid": "the-room-id",
+          "properties": [
+            ...additional room properties...
+          ]
+        ]
+      }
+    }
+
+
 ## Sending messages between clients
 
 Messages are sent realtime and not stored by the server, i.e. they are only
@@ -504,43 +556,82 @@ The signaling server provides an internal API that can be called from Nextcloud
 to trigger events from the server side.
 
 
-## Update rooms
+## Rooms API
 
-As described above, rooms are managed by Nextcloud, so it needs a way to notify
-the signaling server when rooms are modified.
-
-    POST /api/v1/room/<roomid>
-
-The body of the request is a JSON document containing the room data as described
-in section "Join room" above. This will trigger room events for all sessions
-currently connected to this room.
+The base URL for the rooms API is `/api/vi/room/<roomid>`, all requests must be
+sent as `POST` request with proper checksum headers as described above.
 
 
-## Delete rooms
+### New users invited to room
 
-When a room is removed in Nextcloud, it must also be removed in the signaling
-server and all sessions must leave the room.
+This can be used to notify users that they are now invited to a room.
 
-    DELETE /api/v1/room/<roomid>
+Message format (Backend -> Server)
 
-This will cause all sessions currently in the room to leave it.
-
-
-## Update users
-
-When a user is modified in Nextcloud, all rooms where this user is connected to
-must receive an update event with the modified user data (e.g. name, avatar).
-
-    POST /api/v1/user/<userid>
-
-The body of the request is a JSON document containing the user data as described
-in section "Room events" above. This will trigger room `change` events in all
-rooms where this user has a session connected.
+    {
+      "type": "invite"
+      "invite" {
+        "userids": [
+          ...list of user ids that are now invited to the room...
+        ],
+        "properties": [
+          ...additional room properties...
+        ]
+      }
+    }
 
 
-## Delete users
+### Users no longer invited to room
 
-When a user is removed in Nextcloud, is must also be removed from all rooms he
-is connected to.
+This can be used to notify users that they are no longer invited to a room.
 
-    DELETE /api/v1/user/<userid>
+Message format (Backend -> Server)
+
+    {
+      "type": "disinvite"
+      "disinvite" {
+        "userids": [
+          ...list of user ids that are no longer invited to the room...
+        ]
+      }
+    }
+
+
+### Room updated
+
+This can be used to notify about changes to a room. The room properties are the
+same as described in section "Join room" above.
+
+Message format (Backend -> Server)
+
+    {
+      "type": "update"
+      "update" {
+        "userids": [
+          ...list of user ids that are invited to the room...
+        ],
+        "properties": [
+          ...additional room properties...
+        ]
+      }
+    }
+
+
+### Room deleted
+
+This can be used to notify about a deleted room. All sessions currently
+connected to the room will leave the room.
+
+Message format (Backend -> Server)
+
+    {
+      "type": "delete"
+      "delete" {
+        "userids": [
+          ...list of user ids that were invited to the room...
+        ]
+      }
+    }
+
+
+TODO(fancycode): Describe users API.
