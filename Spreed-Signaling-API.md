@@ -199,6 +199,60 @@ TODO(fancycode): Define error responses.
 - `too-many-sessions`: Too many sessions exist for this user id.
 
 
+### Client types
+
+In order to support clients with different functionality on the server, an
+optional `type` can be specified in the `auth` struct when connecting to the
+server. If no `type` is present, the default value `client` will be used and
+a regular "user" client is created internally.
+
+Message format (Client -> Server):
+
+    {
+      "id": "unique-request-id",
+      "type": "hello",
+      "hello": {
+        "version": "the-protocol-version-must-be-1.0",
+        "auth": {
+          "type": "the-client-type",
+          ...other attributes depending on the client type...
+          "params": {
+            ...object containing auth params...
+          }
+        }
+      }
+    }
+
+The key `params` is required for all client types, other keys depend on the
+`type` value.
+
+
+#### Client type `client` (default)
+
+For the client type `client` (which is the default if no `type` is given), the
+URL to the backend server for this client must be given as described above.
+
+This client type must be supported by all server implementations of the
+signaling protocol.
+
+
+#### Client type `internal`
+
+"Internal" clients are used for connections from internal services where the
+connection doesn't map to a user (or session) in Nextcloud.
+
+These clients can skip some internal validations, e.g. they can join any room,
+even if they have not been invited (which is not possible as the client doesn't
+map to a user). This client type is not required to be supported by server
+implementations of the signaling protocol, but some additional services might
+not work without "internal" clients.
+
+To authenticate the connection, the `params` struct must contain keys `random`
+(containing any random string of at least 32 bytes) and `token` containing the
+SHA-256 HMAC of `random` with a secret that is shared between the signaling
+server and the service connecting to it.
+
+
 ## Resuming sessions
 
 If a connection was interrupted for a client, the server may decide to keep the
