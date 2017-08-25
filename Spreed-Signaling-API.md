@@ -141,6 +141,7 @@ Message format (Server -> Client):
       "type": "hello",
       "hello": {
         "sessionid": "the-unique-session-id",
+        "resumeid": "the-unique-resume-id",
         "userid": "the-user-id-for-known-users",
         "version": "the-protocol-version-must-be-1.0",
         "server": {
@@ -271,7 +272,7 @@ Message format (Client -> Server):
       "type": "hello",
       "hello": {
         "version": "the-protocol-version-must-be-1.0",
-        "sessionid": "the-session-id-from-the-original-hello-response"
+        "resumeid": "the-resume-id-from-the-original-hello-response"
       }
     }
 
